@@ -52,6 +52,16 @@ if [ ! -e "${BIUSER_HOME:?}"/.kettle/ ]; then
 	chmod 775 "${BIUSER_HOME:?}"/.kettle/
 fi
 
+# Create the local Kettle metastore before Pentaho creates it from several threads
+if [ ! -e "${BIUSER_HOME:?}"/.pentaho/ ]; then
+	mkdir "${BIUSER_HOME:?}"/.pentaho/
+	chmod 775 "${BIUSER_HOME:?}"/.pentaho/
+fi
+if [ ! -e "${BIUSER_HOME:?}"/.pentaho/metastore/ ]; then
+	mkdir "${BIUSER_HOME:?}"/.pentaho/metastore/
+	chmod 775 "${BIUSER_HOME:?}"/.pentaho/metastore/
+fi
+
 # Create Kettle properties file if it does not exist
 if [ ! -e "${BIUSER_HOME:?}"/.kettle/kettle.properties ]; then
 	touch "${BIUSER_HOME:?}"/.kettle/kettle.properties

@@ -22,6 +22,9 @@ export JDK_JAVA_OPTIONS="$(printf '%s ' \
 	"--add-opens java.base/sun.net.www.protocol.ftp=ALL-UNNAMED" \
 	"--add-opens java.base/sun.net.www.protocol.http=ALL-UNNAMED" \
 	"--add-opens java.base/sun.net.www.protocol.https=ALL-UNNAMED" \
+	"-Dcom.sun.jndi.ldap.object.trustSerialData=false" \
+	"-Dcom.sun.jndi.ldap.object.trustURLCodebase=false" \
+	"-Dcom.sun.jndi.rmi.object.trustURLCodebase=false" \
 	"${JDK_JAVA_OPTIONS_EXTRA-}" \
 )"
 # JAVA_TOOL_OPTIONS_EXTRA is left for backward compatibility

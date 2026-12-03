@@ -11,7 +11,8 @@
 | website: https://logging.apache.org/log4j/2.x/manual/configuration.html
 -->
 
-<Configuration name="PentahoPlatform" status="INFO" dest="out">
+<!-- Status logger output goes to stderr, from WARN level -->
+<Configuration name="PentahoPlatform" status="WARN" dest="err">
 
 	<Appenders>
 

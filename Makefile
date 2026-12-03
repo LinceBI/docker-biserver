@@ -14,9 +14,14 @@ IMAGE_REGISTRY := repo.stratebi.com
 IMAGE_NAMESPACE := lincebi
 IMAGE_PROJECT := biserver
 IMAGE_NAME := $(IMAGE_REGISTRY)/$(IMAGE_NAMESPACE)/$(IMAGE_PROJECT)
-IMAGE_VERSION := 9.3.0.10-886-2
+IMAGE_VERSION := 9.3.0.10-stb1-1
+ifeq ($(findstring -stb,$(IMAGE_VERSION)),)
 # Extract <MAJOR>.<MINOR> from <MAJOR>.<MINOR>.<MAINTENANCE>.<SERVICEPACK>-<BUILD>-<IMGREL>
 IMAGE_VERSION_MINOR := $(shell awk -v v='$(IMAGE_VERSION)' 'BEGIN{match(v,/^[0-9]+\.[0-9]+/);print(substr(v,RSTART,RLENGTH))}')
+else
+# Versions -stb<N> do not move the <MAJOR>.<MINOR> tag
+IMAGE_VERSION_MINOR := $(IMAGE_VERSION)
+endif
 
 IMAGE_BUILD_OPTS :=
 
