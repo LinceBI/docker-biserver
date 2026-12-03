@@ -4,7 +4,7 @@ stages:
   - "push:manifest"
 
 default:
-  image: "docker.io/docker:latest"
+  image: "docker.io/docker:29-cli"
 
 build:images:
   stage: "build:images"
@@ -15,7 +15,7 @@ build:images:
   tags:
     - ${TAG}
   before_script:
-    - "apk add --no-cache coreutils git make m4 zstd"
+    - "apk add --no-cache --upgrade coreutils git make m4 zstd"
   script:
     - "make IMAGE_BUILD_OPTS='--pull' build-${ARCH:?}-image"
     - "make save-${ARCH:?}-image save-${ARCH:?}-standalone"
@@ -26,6 +26,16 @@ build:images:
 
 push:images:
   stage: "push:images"
+  services:
+    - name: "docker.io/docker:29-dind"
+      alias: "docker"
+      variables:
+        DOCKER_HOST: "unix:///var/run/docker.sock"
+        DOCKER_DRIVER: "overlay2"
+        HEALTHCHECK_TCP_PORT: "2376"
+  variables:
+    DOCKER_HOST: "tcp://docker:2376"
+    DOCKER_TLS_CERTDIR: "/certs"
   parallel:
     matrix:
       - { TAG: "amd64", ARCH: "amd64" }
@@ -37,7 +47,7 @@ push:images:
   only:
     - "/^biserver-[0-9]+\\.[0-9]+(-stb)?$/"
   before_script:
-    - "apk add --no-cache coreutils git make m4 zstd"
+    - "apk add --no-cache --upgrade coreutils git make m4 zstd"
     - "docker login -u \"${REPO_DOCKER_RW_USER:?}\" -p \"${REPO_DOCKER_RW_PASSWORD:?}\" \"${REPO_DOCKER_REGISTRY:?}\""
   script:
     - "make load-${ARCH:?}-image push-${ARCH:?}-image"
@@ -49,7 +59,7 @@ push:standalone:
   only:
     - "/^biserver-[0-9]+\\.[0-9]+(-stb)?$/"
   before_script:
-    - "apk add --no-cache coreutils git make zstd curl"
+    - "apk add --no-cache --upgrade coreutils git make zstd curl"
   script:
     - "STANDALONE_ARCHIVE_NAME=$(basename ./dist/*_standalone.amd64.zip)"
     - "curl -u \"${REPO_RAW_LINCEBI_RW_USER:?}:${REPO_RAW_LINCEBI_RW_PASSWORD:?}\" -T \"./dist/${STANDALONE_ARCHIVE_NAME:?}\" \"${REPO_RAW_LINCEBI_URL:?}/${STANDALONE_ARCHIVE_NAME%.amd64.zip}.zip\""
@@ -61,7 +71,7 @@ push:manifest:
   only:
     - "/^biserver-[0-9]+\\.[0-9]+(-stb)?$/"
   before_script:
-    - "apk add --no-cache coreutils git make zstd"
+    - "apk add --no-cache --upgrade coreutils git make zstd"
     - "docker login -u \"${REPO_DOCKER_RW_USER:?}\" -p \"${REPO_DOCKER_RW_PASSWORD:?}\" \"${REPO_DOCKER_REGISTRY:?}\""
   script:
     - "make push-cross-manifest"
