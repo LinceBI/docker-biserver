@@ -14,10 +14,10 @@ La construcción de esta imagen sigue el procedimiento estándar de Docker con e
 ## Argumentos del Dockerfile
 
   * **`BISERVER_VERSION`:** versión de Pentaho BI Server.  
-    **Por defecto:** `9.3.0.10-886-2`
+    **Por defecto:** `9.3.0.10-stb1-1`
 
   * **`BISERVER_MAVEN_REPO`:** repositorio de Maven del que se descargan las dependencias necesarias para la instalación de Pentaho BI Server.  
-    **Por defecto:** `https://repo.stratebi.com/repository/pentaho-mvn/`
+    **Por defecto:** `https://repo.stratebi.com/repository/pentaho-mvn-forks/`
 
 ## Variables de entorno
 
@@ -29,17 +29,53 @@ La construcción de esta imagen sigue el procedimiento estándar de Docker con e
 >
 > * **`JAVA_XMX`:** tamaño máximo del heap de Java.  
 >   **Por defecto:** `4096m`
+>
+> * **`JAVA_MAX_RAM_PERCENTAGE`:** porcentaje de la memoria del contenedor para el heap máximo. El heap inicial es la cuarta parte. Si tiene valor, sustituye a `JAVA_XMS` y `JAVA_XMX`.  
+>   **Por defecto:** *vacío*
+>
+> * **`JAVA_EXIT_ON_OOM`:** establecer a `true` para que Java termine ante un `OutOfMemoryError`. runit lo vuelve a arrancar.  
+>   **Por defecto:** `false`
+>
+> * **`JAVA_HEAP_DUMP_PATH`:** directorio donde Java vuelca el heap ante un `OutOfMemoryError`. El directorio tiene que existir.  
+>   **Por defecto:** *vacío*
 
 </details>
 
 <details>
   <summary>Tomcat</summary>
 
+> * **`TOMCAT_HTTP_ADDRESS`:** dirección en la que escuchará el conector HTTP de Tomcat.  
+>   **Por defecto:** `0.0.0.0`
+>
 > * **`TOMCAT_HTTP_PORT`:** puerto en el que escuchará el conector HTTP de Tomcat.  
 >   **Por defecto:** `8080`
 >
+> * **`TOMCAT_HTTP_CONNECTION_TIMEOUT`:** milisegundos que el conector HTTP espera la petición tras abrir una conexión. Con `-1` no hay límite.  
+>   **Por defecto:** `-1`
+>
+> * **`TOMCAT_HTTP_MAX_THREADS`:** máximo de hilos del conector HTTP. Si está vacío, Tomcat usa `200`.  
+>   **Por defecto:** *vacío*
+>
+> * **`TOMCAT_HTTP_COMPRESSION`:** valor del atributo `compression` del conector HTTP: `off`, `on`, `force` o un tamaño mínimo en bytes.  
+>   **Por defecto:** `off`
+>
+> * **`TOMCAT_AJP_ADDRESS`:** dirección en la que escuchará el conector AJP de Tomcat.  
+>   **Por defecto:** `127.0.0.1`
+>
 > * **`TOMCAT_AJP_PORT`:** puerto en el que escuchará el conector AJP de Tomcat.  
 >   **Por defecto:** `8009`
+>
+> * **`TOMCAT_AJP_SECRET`:** secreto que el proxy envía en cada petición AJP. Si está vacío, el conector no pide secreto.  
+>   **Por defecto:** *vacío*
+>
+> * **`TOMCAT_AJP_CONNECTION_TIMEOUT`:** milisegundos que el conector AJP espera la petición tras abrir una conexión. Con `-1` no hay límite.  
+>   **Por defecto:** `-1`
+>
+> * **`TOMCAT_AJP_MAX_THREADS`:** máximo de hilos del conector AJP. Si está vacío, Tomcat usa `200`.  
+>   **Por defecto:** *vacío*
+>
+> * **`TOMCAT_ACCESS_LOG_PATTERN`:** patrón del access log de Tomcat: `common`, `combined` o un patrón propio de `AccessLogValve`.  
+>   **Por defecto:** `common`
 >
 > * **`FQSU_PROTOCOL`:** protocolo del Fully Qualified Server URL.  
 >   **Por defecto:** `http`
@@ -99,6 +135,21 @@ La construcción de esta imagen sigue el procedimiento estándar de Docker con e
 >
 > * **`SECURITY_REQUEST_PARAMETER_AUTHENTICATION_ENABLED`:** habilita la autenticación por parámetros en la URL (`userid` y `password`).  
 >   **Por defecto:** `false`
+>
+> * **`SECURITY_PUBLISH_ROLES`:** roles, separados por comas, que pueden publicar, importar y subir ficheros.  
+>   **Por defecto:** `Authenticated`
+>
+> * **`SECURITY_DATASOURCE_ROLES`:** roles, separados por comas, que pueden crear, modificar y borrar conexiones y orígenes de datos.  
+>   **Por defecto:** `Authenticated`
+>
+> * **`SECURITY_CDE_EDITOR_ROLES`:** roles, separados por comas, que pueden guardar y editar dashboards de CDE.  
+>   **Por defecto:** `Authenticated`
+>
+> * **`SECURITY_EMAIL_CONFIG_ROLES`:** roles, separados por comas, que pueden ver y cambiar la configuración del correo.  
+>   **Por defecto:** `Authenticated`
+>
+> * **`SECURITY_CARTE_ROLES`:** roles, separados por comas, que pueden usar Carte (`/kettle/*`). Con `Nobody` nadie puede usarlo.  
+>   **Por defecto:** `Authenticated`
 >
 > * **`INITIAL_ROLES`:** objeto JSON con la especificación de roles iniciales a crear y sus permisos (e.g.: `{"role1": ["perm1", "perm2"]}`).  
 >   **Por defecto:** `{}`
@@ -558,7 +609,7 @@ docker run --detach \
   --mount type=volume,src=biserver-jackrabbit,dst=/var/lib/biserver/pentaho-solutions/system/jackrabbit/repository/ \
   --mount type=volume,src=biserver-hsqldb,dst=/var/lib/biserver/data/hsqldb/ \
   --mount type=volume,src=biserver-logs,dst=/var/lib/biserver/tomcat/logs/ \
-  repo.stratebi.com/lincebi/biserver:9.3.0.10-886-2
+  repo.stratebi.com/lincebi/biserver:9.3.0.10-stb1-1
 ```
 
 En el directorio `./examples/` se pueden encontrar varios ejemplos más complejos con Docker Compose.

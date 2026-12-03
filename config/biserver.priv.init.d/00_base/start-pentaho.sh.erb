@@ -41,7 +41,17 @@ cd "${DIR:?}"/tomcat/bin
 export JAVA_HOME=${_PENTAHO_JAVA_HOME?}
 export CATALINA_HOME=${DIR:?}/tomcat
 export CATALINA_OPTS="\
+	<%- if ENV['JAVA_MAX_RAM_PERCENTAGE'].to_s.empty? -%>
 	-Xms<%= ENV['JAVA_XMS'] %> -Xmx<%= ENV['JAVA_XMX'] %> \
+	<%- else -%>
+	-XX:InitialRAMPercentage=<%= '%g' % (ENV['JAVA_MAX_RAM_PERCENTAGE'].to_f / 4) %> -XX:MaxRAMPercentage=<%= ENV['JAVA_MAX_RAM_PERCENTAGE'] %> \
+	<%- end -%>
+	<%- if ENV['JAVA_EXIT_ON_OOM'] == 'true' -%>
+	-XX:+ExitOnOutOfMemoryError \
+	<%- end -%>
+	<%- unless ENV['JAVA_HEAP_DUMP_PATH'].to_s.empty? -%>
+	-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath='<%= ENV['JAVA_HEAP_DUMP_PATH'] %>' \
+	<%- end -%>
 	-Dfile.encoding=utf8 \
 	-Djava.locale.providers=COMPAT,SPI \
 	-Dsun.rmi.dgc.client.gcInterval=3600000 \

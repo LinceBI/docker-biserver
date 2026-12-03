@@ -4,7 +4,7 @@ name: "biserver"
 # https://hub.docker.com/_/httpd
 x-httpd-image: &httpd-image "docker.io/httpd:2.4"
 # https://repo.stratebi.com
-x-biserver-image: &biserver-image "repo.stratebi.com/lincebi/biserver:9.3.0.10-886-2"
+x-biserver-image: &biserver-image "repo.stratebi.com/lincebi/biserver:9.3.0.10-stb1-1"
 
 services:
 
@@ -41,6 +41,7 @@ services:
       FQSU_DOMAIN: "${DOMAIN:?}"
       FQSU_PORT: "8080"
       IS_PROXIED: "true"
+      TOMCAT_AJP_ADDRESS: "0.0.0.0"
       LOAD_SAMPLES: "${LOAD_SAMPLES:-true}"
       WEBAPP_PENTAHO_DIRNAME: "${WEBAPP_PENTAHO_DIRNAME:-pentaho}"
       DEFAULT_ADMIN_PASSWORD: "${DEFAULT_ADMIN_PASSWORD:?}"

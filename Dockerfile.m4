@@ -27,7 +27,6 @@ RUN <<-EOF
 		jq \
 		lftp \
 		libarchive-tools \
-		libtcnative-1 \
 		locales \
 		lsb-release \
 		lzma \
@@ -57,6 +56,8 @@ RUN <<-EOF
 		xz-utils \
 		zip
 	rm -rf /var/lib/apt/lists/*
+	# Remove setuid and setgid bits
+	find / -xdev -type f -perm /6000 -exec chmod a-s '{}' '+'
 EOF
 
 # Install Zulu OpenJDK
@@ -104,11 +105,11 @@ ENV TOMCAT_AJP_PORT="8009"
 ENV TOMCAT_HTTP_PORT="8080"
 
 # Install Tomcat
-ARG TOMCAT_VERSION="9.0.119"
+ARG TOMCAT_VERSION="9.0.122"
 ARG TOMCAT_LIN_URL="https://archive.apache.org/dist/tomcat/tomcat-9/v${TOMCAT_VERSION}/bin/apache-tomcat-${TOMCAT_VERSION}.tar.gz"
-ARG TOMCAT_LIN_CHECKSUM="bc4fd2fb7040fd2f574fd726e4d0274af0c18cb343c450179c3a63104a971964"
+ARG TOMCAT_LIN_CHECKSUM="d8ec7e512e1450d23bceb14e93ac647ad20524ae8457a6eef529c077f8829890"
 ARG TOMCAT_WIN_URL="https://archive.apache.org/dist/tomcat/tomcat-9/v${TOMCAT_VERSION}/bin/apache-tomcat-${TOMCAT_VERSION}-windows-x64.zip"
-ARG TOMCAT_WIN_CHECKSUM="e4140648dce8b8af7db6a2e4da6d664f90b7238d7fc53671e18c83e0ef92085f"
+ARG TOMCAT_WIN_CHECKSUM="387875868c9bc52a5156c5ffaf9dd0998e6196113b2c1941b525b035c25fd035"
 RUN <<-EOF
 	mkdir /tmp/tomcat/ && cd /tmp/tomcat/
 	# Download Tomcat
@@ -144,16 +145,16 @@ ENV WEBAPP_PENTAHO_DIRNAME="pentaho"
 ENV WEBAPP_PENTAHO_STYLE_DIRNAME="pentaho-style"
 
 # Install Pentaho BI Server
-ARG BISERVER_VERSION="9.3.0.10-886"
-ARG BISERVER_BASE_URL="https://repo.stratebi.com/repository/pentaho-mvn/"
+ARG BISERVER_VERSION="9.3.0.10-stb1"
+ARG BISERVER_BASE_URL="https://repo.stratebi.com/repository/pentaho-mvn-forks/"
 ARG BISERVER_SOLUTIONS_URL="${BISERVER_BASE_URL}/pentaho/pentaho-solutions/${BISERVER_VERSION}/pentaho-solutions-${BISERVER_VERSION}.zip"
-ARG BISERVER_SOLUTIONS_CHECKSUM="f6a353d43335319e602c34487985dae54454ca9664835de55725436173e2e8d0"
+ARG BISERVER_SOLUTIONS_CHECKSUM="a9b04ae07360872694dd74882867d9248301f386a7851de3bafbd4da038a4055"
 ARG BISERVER_DATA_URL="${BISERVER_BASE_URL}/pentaho/pentaho-data/${BISERVER_VERSION}/pentaho-data-${BISERVER_VERSION}.zip"
-ARG BISERVER_DATA_CHECKSUM="192c2d0e41d00c69d0951b95d158b3d7d91241775ce96954cf355333de86a452"
+ARG BISERVER_DATA_CHECKSUM="4657d990097368567570620203403a82d67871b21f291618d5bb0120714e11bd"
 ARG BISERVER_WAR_URL="${BISERVER_BASE_URL}/pentaho/pentaho-war/${BISERVER_VERSION}/pentaho-war-${BISERVER_VERSION}.war"
-ARG BISERVER_WAR_CHECKSUM="70a9bfe3d877e10d9f77faec8078bf3c08f419ae0941ea14bd432fb0160fe167"
+ARG BISERVER_WAR_CHECKSUM="c44b24700460672f637f0c08d509414db6ff087c27eded420c3bca441e6cf80c"
 ARG BISERVER_STYLE_URL="${BISERVER_BASE_URL}/pentaho/pentaho-style/${BISERVER_VERSION}/pentaho-style-${BISERVER_VERSION}.war"
-ARG BISERVER_STYLE_CHECKSUM="f59a5dcc1fe59933f4a28d5edff7341acae9a67e60932aed5ac3defb57c6ec0e"
+ARG BISERVER_STYLE_CHECKSUM="e50904e06db6d7342f2097811d847151a453a7ee1b3ade770530182cd523c2a3"
 RUN <<-EOF
 	mkdir /tmp/biserver/ && cd /tmp/biserver/
 	# Download pentaho-solutions
@@ -198,6 +199,10 @@ RUN <<-EOF
 	rm -rf "${BISERVER_HOME:?}"/"${SOLUTIONS_DIRNAME:?}"/system/pentaho-jpivot-plugin/
 	# Remove Brightcove Player from index.jsp
 	sed -i '/:\/\/players\.brightcove\.net\/.*\/index\.min\.js/d' "${CATALINA_BASE:?}"/webapps/"${WEBAPP_PENTAHO_DIRNAME:?}"/mantle/home/index.jsp
+	# Remove the Karaf management feature, which starts the JMX connector
+	sed -i '/^ *management,\\$/d' "${BISERVER_HOME:?}"/"${SOLUTIONS_DIRNAME:?}"/system/karaf/etc/org.apache.karaf.features.cfg
+	sed -i '/^feature\.management = management$/d' "${BISERVER_HOME:?}"/"${SOLUTIONS_DIRNAME:?}"/system/karaf/etc/profile.cfg
+	if grep -q 'management' "${BISERVER_HOME:?}"/"${SOLUTIONS_DIRNAME:?}"/system/karaf/etc/org.apache.karaf.features.cfg "${BISERVER_HOME:?}"/"${SOLUTIONS_DIRNAME:?}"/system/karaf/etc/profile.cfg; then exit 1; fi
 	# Create repository directory
 	mkdir -p "${BISERVER_HOME:?}"/"${SOLUTIONS_DIRNAME:?}"/system/jackrabbit/repository/
 	# Create HSQLDB directory
@@ -237,8 +242,8 @@ RUN <<-EOF
 EOF
 
 # Install Postgres JDBC
-ARG POSTGRES_JDBC_URL="https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.9/postgresql-42.7.9.jar"
-ARG POSTGRES_JDBC_CHECKSUM="88f1fc3992e80ec3b048f798030e9a014aa4783c40afb56d3e7a87ee0adf166f"
+ARG POSTGRES_JDBC_URL="https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.14/postgresql-42.7.14.jar"
+ARG POSTGRES_JDBC_CHECKSUM="73914527305a40cce504b0d3d90b23caf565136912d607ae8ae7c5895512332c"
 RUN <<-EOF
 	cd "${CATALINA_BASE:?}"/lib/
 	rm -f ./postgresql-*.jar
@@ -316,8 +321,8 @@ EOF
 # Install CAS libraries
 ARG CAS_CLIENT_CORE_URL="https://repo1.maven.org/maven2/org/jasig/cas/client/cas-client-core/3.6.4/cas-client-core-3.6.4.jar"
 ARG CAS_CLIENT_CORE_CHECKSUM="daab2af8636eac3939a8931469de7c1dea6ecb25516cea9a704a23c7ace48939"
-ARG SPRING_SECURITY_CAS_URL="https://repo1.maven.org/maven2/org/springframework/security/spring-security-cas/5.8.7/spring-security-cas-5.8.7.jar"
-ARG SPRING_SECURITY_CAS_CHECKSUM="b2f136e365431828bfb5e83d898f3677200e3006b129e1e565f03725eaeb3e45"
+ARG SPRING_SECURITY_CAS_URL="https://repo1.maven.org/maven2/org/springframework/security/spring-security-cas/5.8.16/spring-security-cas-5.8.16.jar"
+ARG SPRING_SECURITY_CAS_CHECKSUM="a711e52e217f4fee22c9c3c84a4d7bcbb42aacb292760ea54996df651ff74580"
 RUN <<-EOF
 	cd "${CATALINA_BASE:?}"/webapps/"${WEBAPP_PENTAHO_DIRNAME:?}"/WEB-INF/lib/
 	curl -LO "${CAS_CLIENT_CORE_URL:?}"
@@ -342,24 +347,6 @@ EOF
 RUN <<-EOF
 	ln -s /usr/share/biserver/bin/jks-truststore-update.sh /etc/ca-certificates/update.d/biserver-jks-truststore
 	find /etc/ssl/certs/ -type d -not -perm 0775 -exec chmod 0775 '{}' '+'
-EOF
-
-# Replace Apache Lucene/Solr with the system provided (which includes a fix for CVE-2017-12629)
-RUN <<-EOF
-	cd "${CATALINA_BASE:?}"/webapps/"${WEBAPP_PENTAHO_DIRNAME:?}"/WEB-INF/lib/
-	export DEBIAN_FRONTEND=noninteractive
-	apt-get update && apt-get install -y --no-install-recommends liblucene3-java
-	rm -rf /var/lib/apt/lists/*
-	rm -v ./lucene*-core-3.6.*.jar
-	cp -v /usr/share/java/lucene*-core-3.6.*.jar ./
-	chown biserver:root ./lucene*-core-*.jar && chmod 0664 ./lucene*-core-*.jar
-EOF
-
-# Remove vulnerable log4j classes (CVE-2021-4104, CVE-2021-44228 and CVE-2021-45046)
-RUN <<-EOF
-	find "${BISERVER_HOME:?}" -iname '*.jar' \
-		-exec sh -euc 'unzip -l "${1:?}" | grep -qF "${2:?}" && zip -qd "${1:?}" "${2:?}" ||:' _ '{}' 'org/apache/log4j/net/JMSAppender.class' ';' \
-		-exec sh -euc 'unzip -l "${1:?}" | grep -qF "${2:?}" && zip -qd "${1:?}" "${2:?}" ||:' _ '{}' 'org/apache/logging/log4j/core/lookup/JndiLookup.class' ';'
 EOF
 
 # Clean up temp directory
